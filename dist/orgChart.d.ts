@@ -10,8 +10,8 @@ export declare class OrgChart {
     getNodeByName(name: string): OrgNode | undefined;
     getParentIds(id: string): string[];
     getChildIds(id: string): string[];
-    getParents(id: string): OrgNode[];
-    getChildren(id: string): OrgNode[];
+    getParents(id: string, includeDeactivated?: boolean): OrgNode[];
+    getChildren(id: string, includeDeactivated?: boolean): OrgNode[];
     getDescendantIds(id: string): string[];
     getDescendants(id: string): OrgNode[];
     withTraversal(name: string, fn: TraversalMethod): this;
@@ -21,4 +21,5 @@ export declare class OrgChart {
     removeNode(id: string): boolean;
     moveNode(id: string, newParentId: string): this;
     getAllNodes(): OrgNode[];
+    getSiblings(id: string, includeDeactivated?: boolean): OrgNode[];
 }

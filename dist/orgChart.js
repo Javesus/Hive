@@ -13,7 +13,6 @@ class OrgChart {
         this.withTraversal('bfsDescendants', (chart, startId) => chart.getDescendantIds(startId));
     }
     addNode(node) {
-        var _a;
         const existing = this.nodes.get(node.id);
         const stored = {
             id: node.id,
@@ -21,7 +20,8 @@ class OrgChart {
             parentIds: node.parentIds ? Array.from(new Set(node.parentIds)) : [],
             childIds: node.childIds ? Array.from(new Set(node.childIds)) : [],
             contact: node.contact,
-            metadata: (_a = node.metadata) !== null && _a !== void 0 ? _a : {}
+            isActive: node.isActive !== undefined ? node.isActive : true,
+            isManager: node.isManager !== undefined ? node.isManager : !!(node.childIds && node.childIds.length > 0)
         };
         this.nodes.set(node.id, stored);
         this.nameIndex.set(node.name, node.id);
@@ -55,15 +55,19 @@ class OrgChart {
         const n = this.nodes.get(id);
         return n ? (n.childIds || []) : [];
     }
-    getParents(id) {
+    // returns parent node objects, excluding deactivated nodes by default
+    getParents(id, includeDeactivated = false) {
         return this.getParentIds(id)
             .map(pid => this.getNodeById(pid))
-            .filter(Boolean);
+            .filter(Boolean)
+            .filter(p => { var _a; return includeDeactivated ? true : ((_a = p.isActive) !== null && _a !== void 0 ? _a : true); });
     }
-    getChildren(id) {
+    // returns child node objects, excluding deactivated nodes by default
+    getChildren(id, includeDeactivated = false) {
         return this.getChildIds(id)
             .map(pid => this.getNodeById(pid))
-            .filter(Boolean);
+            .filter(Boolean)
+            .filter(c => { var _a; return includeDeactivated ? true : ((_a = c.isActive) !== null && _a !== void 0 ? _a : true); });
     }
     // returns array of descendant ids (BFS)
     getDescendantIds(id) {
@@ -107,6 +111,7 @@ class OrgChart {
     }
     // Shortest distance (edge count) between two nodes using BFS on undirected edges
     shortestDistance(aId, bId) {
+        var _a;
         if (aId === bId)
             return 0;
         if (!this.nodes.has(aId) || !this.nodes.has(bId))
@@ -116,9 +121,14 @@ class OrgChart {
         visited.add(aId);
         while (queue.length) {
             const { id, dist } = queue.shift();
-            // neighbours are parents + children
+            // neighbours are parents + children, but skip deactivated nodes in traversal
             const neighbors = new Set([...this.getParentIds(id), ...this.getChildIds(id)]);
             for (const n of neighbors) {
+                const node = this.getNodeById(n);
+                if (node && (node.isActive === false || ((_a = this.getNodeById(bId)) === null || _a === void 0 ? void 0 : _a.isActive) === false)) {
+                    // if either the neighbor or the target is deactivated, return fixed value of 5
+                    return 5;
+                }
                 if (n === bId)
                     return dist + 1;
                 if (!visited.has(n)) {
@@ -146,8 +156,7 @@ class OrgChart {
             n.childIds = Array.from(new Set(updates.childIds));
         if (updates.contact !== undefined)
             n.contact = updates.contact;
-        if (updates.metadata)
-            n.metadata = updates.metadata;
+        // metadata removed; ignore updates.metadata if present
         // maintain bi-directional consistency for parents/children if provided
         if (updates.parentIds) {
             // ensure parents link to this node
@@ -212,6 +221,21 @@ class OrgChart {
     // return all nodes
     getAllNodes() {
         return Array.from(this.nodes.values());
+    }
+    getSiblings(id, includeDeactivated = false) {
+        const parents = this.getParentIds(id);
+        const siblings = new Set();
+        parents.forEach(pid => {
+            (this.getChildIds(pid) || []).forEach(cid => {
+                var _a;
+                if (cid !== id) {
+                    const node = this.getNodeById(cid);
+                    if (node && (includeDeactivated ? true : ((_a = node.isActive) !== null && _a !== void 0 ? _a : true)))
+                        siblings.add(node);
+                }
+            });
+        });
+        return Array.from(siblings);
     }
 }
 exports.OrgChart = OrgChart;

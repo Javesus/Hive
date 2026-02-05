@@ -4,5 +4,6 @@ export interface OrgNode {
   parentIds?: string[]; // immediate parents
   childIds?: string[];  // immediate children
   contact?: string; // single string contact field (email or phone)
-  metadata?: Record<string, any>;
+  isManager?: boolean;
+  isActive?: boolean;
 }

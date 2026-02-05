@@ -17,4 +17,5 @@ Object.defineProperty(exports, "__esModule", { value: true });
 __exportStar(require("./node"), exports);
 __exportStar(require("./orgChart"), exports);
 __exportStar(require("./traversal"), exports);
+__exportStar(require("./projectDistanceGraph"), exports);
 __exportStar(require("./project"), exports);
